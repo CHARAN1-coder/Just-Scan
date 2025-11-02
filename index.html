@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Just Scan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: "Inter", sans-serif;
+    }
+    .scan-card {
+      background: #1e293b;
+      border-radius: 0.75rem;
+      padding: 1rem;
+      border: 1px solid #334155;
+      text-align: center;
+    }
+    img {
+      border-radius: 0.5rem;
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body class="p-6">
+  <h1 class="text-3xl font-bold text-center mb-6">📷 Just Scan</h1>
+
+  <div class="flex justify-center space-x-3 mb-6">
+    <input id="fileInput" type="file" accept="image/*" multiple class="hidden">
+    <button id="uploadBtn" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-md">Upload</button>
+    <button id="cameraBtn" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-md">Use Camera</button>
+    <button id="downloadPDF" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-md">Download PDF</button>
+  </div>
+
+  <div id="scansContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+  <script>
+    const { jsPDF } = window.jspdf;
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const cameraBtn = document.getElementById("cameraBtn");
+    const downloadPDF = document.getElementById("downloadPDF");
+    const scansContainer = document.getElementById("scansContainer");
+
+    let images = [];
+
+    uploadBtn.onclick = () => fileInput.click();
+    fileInput.onchange = handleFiles;
+
+    cameraBtn.onclick = async () => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.capture = "environment";
+      input.onchange = handleFiles;
+      input.click();
+    };
+
+    function handleFiles(event) {
+      const files = event.target.files;
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const url = e.target.result;
+          images.push(url);
+          renderImages();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderImages() {
+      scansContainer.innerHTML = "";
+      images.forEach((src, index) => {
+        const div = document.createElement("div");
+        div.className = "scan-card";
+        div.innerHTML = `
+          <img src="${src}" alt="Scan ${index + 1}">
+          <div class="mt-2 flex justify-between">
+            <button class="bg-red-600 px-2 py-1 rounded" onclick="deleteScan(${index})">🗑️ Delete</button>
+          </div>
+        `;
+        scansContainer.appendChild(div);
+      });
+    }
+
+    window.deleteScan = (i) => {
+      images.splice(i, 1);
+      renderImages();
+    };
+
+    downloadPDF.onclick = () => {
+      if (images.length === 0) return alert("No scans to download!");
+      const pdf = new jsPDF();
+      images.forEach((img, i) => {
+        if (i > 0) pdf.addPage();
+        pdf.addImage(img, "JPEG", 10, 10, 190, 270);
+      });
+      pdf.save("JustScan.pdf");
+    };
+  </script>
+</body>
+</html>
